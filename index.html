@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>致我的妍宝 · 第一个情人节</title>
+    <style>
+        body {
+            margin: 0;
+            background: #000;
+            color: white;
+            font-family: "STKaiti", "Microsoft YaHei", cursive;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+        .ui {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 20px;
+            max-width: 90%;
+            transition: opacity 1.2s ease;
+        }
+        .names {
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 12px rgba(255, 182, 193, 0.9), 0 0 24px rgba(255, 105, 180, 0.6);
+            letter-spacing: 3px;
+        }
+        .letter {
+            line-height: 1.8;
+            font-size: 16px;
+        }
+        .letter p {
+            margin: 8px 0;
+            text-shadow: 0 0 8px rgba(255, 220, 255, 0.7);
+        }
+        #finalText {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #finalText div {
+            text-align: center;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.9);
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+    
+    <div class="ui" id="uiContainer">
+        <div class="names">吴松林 ❤️ 张慧妍</div>
+        <div class="letter" id="letter"></div>
+    </div>
+
+    <div id="finalText">
+        <div id="line1">永远爱你 我的妍宝</div>
+        <div id="line2">——全世界最乖最可爱的宝宝</div>
+    </div>
+
+    <script>
+        const bgCanvas = document.getElementById('bgCanvas');
+        const ctx = bgCanvas.getContext('2d');
+        const uiContainer = document.getElementById('uiContainer');
+        const letterEl = document.getElementById('letter');
+        
+        function resize() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // ========== 星空背景（保持不变）==========
+        const stars = [], nebulaPoints = [], flowParticles = [];
+        for (let i = 0; i < 800; i++) {
+            stars.push({x: Math.random()*bgCanvas.width, y: Math.random()*bgCanvas.height, size: Math.random()*1.5+0.5, brightness: Math.random(), twinkleSpeed: 0.01+Math.random()*0.02});
+        }
+        for (let i = 0; i < 150; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.pow(Math.random(), 2.5) * (Math.min(bgCanvas.width, bgCanvas.height) * 0.4);
+            nebulaPoints.push({x: bgCanvas.width/2 + Math.cos(angle)*dist, y: bgCanvas.height/2 + Math.sin(angle)*dist, alpha: 0.05+Math.random()*0.1, size: 30+Math.random()*60});
+        }
+        for (let i = 0; i < 80; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.pow(Math.random(), 2) * (Math.min(bgCanvas.width, bgCanvas.height) * 0.35);
+            flowParticles.push({x: bgCanvas.width/2 + Math.cos(angle)*dist, y: bgCanvas.height/2 + Math.sin(angle)*dist, vx: -Math.sin(angle)*0.1, vy: Math.cos(angle)*0.1, life: 1, decay: 0.001});
+        }
+
+        function drawGalaxyBackground(time) {
+            ctx.fillStyle = '#040212';
+            ctx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+            const centerX = bgCanvas.width / 2, centerY = bgCanvas.height / 2, rotation = time * 0.000025;
+            nebulaPoints.forEach(p => {
+                const dx = p.x - centerX, dy = p.y - centerY;
+                const rx = dx * Math.cos(rotation) - dy * Math.sin(rotation) + centerX;
+                const ry = dx * Math.sin(rotation) + dy * Math.cos(rotation) + centerY;
+                const g = ctx.createRadialGradient(rx, ry, 0, rx, ry, p.size);
+                g.addColorStop(0, `rgba(180, 150, 255, ${p.alpha})`);
+                g.addColorStop(0.7, `rgba(100, 180, 255, ${p.alpha * 0.5})`);
+                g.addColorStop(1, 'transparent');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(rx, ry, p.size, 0, Math.PI * 2); ctx.fill();
+            });
+            for (let i = flowParticles.length - 1; i >= 0; i--) {
+                const p = flowParticles[i];
+                p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+                if (p.life <= 0 || p.x < 0 || p.x > bgCanvas.width || p.y < 0 || p.y > bgCanvas.height) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const dist = Math.pow(Math.random(), 2) * (Math.min(bgCanvas.width, bgCanvas.height) * 0.35);
+                    p.x = centerX + Math.cos(angle) * dist;
+                    p.y = centerY + Math.sin(angle) * dist;
+                    p.vx = -Math.sin(angle) * 0.1;
+                    p.vy = Math.cos(angle) * 0.1;
+                    p.life = 1;
+                }
+                ctx.fillStyle = `rgba(220, 230, 255, ${p.life * 0.7})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2); ctx.fill();
+            }
+            stars.forEach(star => {
+                const pulse = Math.sin(time * star.twinkleSpeed + star.x) * 0.5 + 0.5;
+                const alpha = star.brightness * (0.3 + pulse * 0.7);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.beginPath(); ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2); ctx.fill();
+            });
+        }
+
+        // ========== 绘制人物（保持不变）==========
+        function drawPerson(x, y, isLinlin, pose) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = isLinlin ? '#66ccff' : '#ff99cc';
+            ctx.beginPath(); ctx.arc(0, -30, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(-12, -12, 24, 40);
+            ctx.strokeStyle = isLinlin ? '#44aadd' : '#ff77aa';
+            ctx.lineWidth = 6; ctx.lineCap = 'round';
+            if (pose === 'hug') {
+                ctx.beginPath(); ctx.moveTo(-12, -5); ctx.lineTo(-25, -25); ctx.moveTo(12, -5); ctx.lineTo(25, -25);
+            } else if (pose === 'hold') {
+                ctx.beginPath(); ctx.moveTo(-12, -5); ctx.lineTo(-18, 15); ctx.moveTo(12, -5); ctx.lineTo(18, 15);
+            } else {
+                ctx.beginPath(); ctx.moveTo(-12, -5); ctx.lineTo(-20, 10); ctx.moveTo(12, -5); ctx.lineTo(20, 10);
+            }
+            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-8, 28); ctx.lineTo(-8, 55); ctx.moveTo(8, 28); ctx.lineTo(8, 55); ctx.stroke();
+            ctx.restore();
+        }
+
+        // ========== 星河之路（保持不变）==========
+        function drawStarPath(progress) {
+            if (progress <= 0) return;
+            const groundY = bgCanvas.height - 80;
+            const startX = bgCanvas.width * 0.2;
+            const endX = bgCanvas.width * 0.8;
+            const currentEnd = startX + (endX - startX) * progress;
+            const gradient = ctx.createLinearGradient(startX, groundY, currentEnd, groundY);
+            gradient.addColorStop(0, 'transparent');
+            gradient.addColorStop(1, 'rgba(180, 220, 255, 0.8)');
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(startX, groundY);
+            ctx.lineTo(currentEnd, groundY);
+            ctx.stroke();
+        }
+
+        // ========== 情书内容（保持不变）==========
+        const lines = [
+            "宝宝，今天是2月14日情人节",
+            "这是我陪你过的第一个情人节",
+            "首先祝你节日快乐",
+            "",
+            "和你说实话，我不会说情话",
+            "但我知道你是我的全部",
+            "我会一直陪你走下去，直到你不喜欢我的那天",
+            "",
+            "从第1天到第73天，",
+            "我的世界因为有你而变得温柔",
+            "",
+            "妍宝，你不用完美",
+            "你笑的样子、生气的样子、撒娇的样子",
+            "都是我最想守护的光",
+            "",
+            "我会一直喜欢你",
+            "有什么不开心要和我说",
+            "我会安慰你的，宝宝",
+            "",
+            "你的喜怒哀乐对我都很重要",
+            "我愿意用时间证明一切",
+            "证明我对你的喜欢",
+            "",
+            "祝我们的第一个情人节快乐",
+            "—— 永远爱你的 林林"
+        ];
+
+        // ========== 同步流程（保持不变）==========
+        let walkProgress = 0;
+        let phase = 'walking'; // walking → hugging → hug_done → holding
+        let hugTimer = 0;
+        let time = 0;
+        let letterIndex = 0;
+        const totalLines = lines.length;
+        const lineInterval = 800;
+        const totalLetterTime = totalLines * lineInterval;
+
+        function startLetter() {
+            if (letterIndex < totalLines) {
+                const p = document.createElement('p');
+                p.textContent = lines[letterIndex];
+                letterEl.appendChild(p);
+                letterIndex++;
+                setTimeout(startLetter, lineInterval);
+            } else {
+                uiContainer.style.opacity = '0';
+                uiContainer.style.pointerEvents = 'none';
+                phase = 'hug_done';
+                hugTimer = 0;
+            }
+        }
+
+        setTimeout(startLetter, 1000);
+
+        // ========== 优化版粒子爱心（低粒子数 + 高性能）==========
+        let particleHeartData = null;
+        let particleHeartStartTime = 0;
+
+        function initParticleHeart() {
+            const width = bgCanvas.width;
+            const height = bgCanvas.height;
+            const PARTICLE_COUNT = 2000;   // ✅ 大幅减少
+            const FALLING_COUNT = 400;     // ✅ 大幅减少
+            const HEART_SCALE = 0.34;
+
+            const heartX = new Float32Array(PARTICLE_COUNT);
+            const heartY = new Float32Array(PARTICLE_COUNT);
+            const groundX = new Float32Array(PARTICLE_COUNT);
+            const groundY = new Float32Array(PARTICLE_COUNT);
+            const surfaceFlag = new Uint8Array(PARTICLE_COUNT);
+            const colors = new Array(PARTICLE_COUNT); // ✅ 预存颜色字符串
+
+            const fallX = new Float32Array(FALLING_COUNT);
+            const fallY = new Float32Array(FALLING_COUNT);
+            const fallVY = new Float32Array(FALLING_COUNT);
+            const fallColors = new Array(FALLING_COUNT);
+
+            function heartParam(t) {
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                return { x, y };
+            }
+
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const t = Math.random() * Math.PI * 2;
+                const { x: hxBase, y: hyBase } = heartParam(t);
+                const noise = 0.8;
+                let hx = (hxBase + (Math.random() - 0.5) * noise) * HEART_SCALE;
+                let hy = (hyBase + (Math.random() - 0.5) * noise) * HEART_SCALE + 0.5;
+
+                heartX[i] = hx;
+                heartY[i] = hy;
+
+                const angle = Math.random() * Math.PI * 2;
+                const r = Math.random() * 8;
+                groundX[i] = Math.cos(angle) * r;
+                groundY[i] = -2.5 + Math.random() * 1.2;
+
+                surfaceFlag[i] = Math.random() < 0.3 ? 1 : 0;
+
+                // ✅ 预计算颜色（避免每帧 createRadialGradient）
+                const yNorm = (hy + 3) / 6;
+                let rCol = 1.0;
+                let gCol = 0.3 + yNorm * 0.7;
+                let bCol = 0.4 + yNorm * 0.8;
+                rCol += (Math.random() - 0.5) * 0.2;
+                gCol += (Math.random() - 0.5) * 0.2;
+                bCol += (Math.random() - 0.5) * 0.2;
+                rCol = Math.min(1, Math.max(0.7, rCol));
+                gCol = Math.min(0.9, Math.max(0.2, gCol));
+                bCol = Math.min(1.0, Math.max(0.2, bCol));
+                colors[i] = `rgb(${Math.floor(rCol*255)},${Math.floor(gCol*255)},${Math.floor(bCol*255)})`;
+            }
+
+            for (let i = 0; i < FALLING_COUNT; i++) {
+                fallX[i] = (Math.random() - 0.5) * width * 1.2;
+                fallY[i] = Math.random() * height;
+                fallVY[i] = 0.5 + Math.random() * 1.5;
+                const hue = 200 + Math.random() * 100;
+                fallColors[i] = `hsl(${hue}, 80%, 70%)`;
+            }
+
+            particleHeartData = {
+                PARTICLE_COUNT, FALLING_COUNT, HEART_SCALE,
+                heartX, heartY, groundX, groundY, surfaceFlag, colors,
+                fallX, fallY, fallVY, fallColors
+            };
+            particleHeartStartTime = performance.now() / 1000;
+        }
+
+        function drawParticleHeart() {
+            if (!particleHeartData) return;
+            const {
+                PARTICLE_COUNT, FALLING_COUNT, HEART_SCALE,
+                heartX, heartY, groundX, groundY, surfaceFlag, colors,
+                fallX, fallY, fallVY, fallColors
+            } = particleHeartData;
+
+            const width = bgCanvas.width;
+            const height = bgCanvas.height;
+            const now = performance.now() / 1000;
+            const elapsed = now - particleHeartStartTime;
+            const CYCLE_DURATION = 10;
+            const t = (elapsed % CYCLE_DURATION) / CYCLE_DURATION;
+            let mixFactor = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+            function toScreenX(nx) { return width / 2 + nx * 40; }
+            function toScreenY(ny) { return height / 2 - ny * 35; }
+
+            // ✅ 移除重复的背景星星（主 canvas 已有）
+
+            // 光环（轻量绘制）
+            ctx.save();
+            ctx.globalAlpha = 0.2;
+            ctx.strokeStyle = 'rgb(51,85,136)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(width/2, toScreenY(-2.8), 180, 30, 0, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgb(255,136,170)';
+            ctx.beginPath();
+            ctx.ellipse(width/2, toScreenY(-0.8), 100, 20, 0, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 主粒子（高性能绘制）
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                let drawX, drawY;
+                if (surfaceFlag[i] === 1) {
+                    const hx = heartX[i], hy = heartY[i];
+                    const len = Math.sqrt(hx*hx + hy*hy) || 1;
+                    const offset = 0.15;
+                    drawX = toScreenX(hx * (1 + offset/len));
+                    drawY = toScreenY(hy * (1 + offset/len));
+                } else {
+                    const hx = heartX[i], hy = heartY[i];
+                    const gx = groundX[i], gy = groundY[i];
+                    const nx = hx * (1 - mixFactor) + gx * mixFactor;
+                    const ny = hy * (1 - mixFactor) + gy * mixFactor;
+                    drawX = toScreenX(nx);
+                    drawY = toScreenY(ny);
+                }
+
+                // ✅ 直接使用预存颜色 + 半透明（避免渐变）
+                ctx.fillStyle = colors[i];
+                ctx.globalAlpha = 0.8;
+                ctx.beginPath();
+                ctx.arc(drawX, drawY, 2.2, 0, Math.PI*2);
+                ctx.fill();
+            }
+
+            // 飘落粒子
+            for (let i = 0; i < FALLING_COUNT; i++) {
+                fallY[i] += fallVY[i];
+                if (fallY[i] > height + 20) {
+                    fallY[i] = -20;
+                    fallX[i] = (Math.random() - 0.5) * width * 1.2;
+                }
+                fallX[i] += Math.sin(now + i) * 0.2;
+
+                ctx.fillStyle = fallColors[i];
+                ctx.globalAlpha = 0.7;
+                ctx.beginPath();
+                ctx.arc(fallX[i], fallY[i], 1.8, 0, Math.PI*2);
+                ctx.fill();
+            }
+
+            ctx.globalAlpha = 1; // 重置
+        }
+
+        // ========== 主循环（修改：使用新爱心）==========
+        function animate() {
+            time++;
+            drawGalaxyBackground(time);
+
+            const groundY = bgCanvas.height - 80;
+            const centerX = bgCanvas.width / 2;
+            const startLinlinX = bgCanvas.width * 0.2;
+            const startYanbaoX = bgCanvas.width * 0.8;
+
+            if (phase === 'walking') {
+                walkProgress = Math.min(time / (totalLetterTime / 16.67), 1);
+                if (walkProgress >= 1) {
+                    phase = 'hugging';
+                    hugTimer = 0;
+                }
+                const linlinX = startLinlinX + (centerX - startLinlinX) * walkProgress;
+                const yanbaoX = startYanbaoX - (startYanbaoX - centerX) * walkProgress;
+                drawStarPath(walkProgress);
+                drawPerson(linlinX, groundY, true, 'walk');
+                drawPerson(yanbaoX, groundY, false, 'walk');
+            }
+            else if (phase === 'hugging') {
+                hugTimer++;
+                drawPerson(centerX - 15, groundY, true, 'hug');
+                drawPerson(centerX + 15, groundY, false, 'hug');
+                drawStarPath(1);
+            }
+            else if (phase === 'hug_done') {
+                hugTimer++;
+                drawPerson(centerX - 20, groundY, true, 'hold');
+                drawPerson(centerX + 20, groundY, false, 'hold');
+                drawStarPath(1);
+                if (hugTimer > 60) {
+                    phase = 'holding';
+                    document.getElementById('finalText').style.opacity = '1';
+                    setTimeout(() => { document.getElementById('line1').style.opacity = '1'; }, 500);
+                    setTimeout(() => { document.getElementById('line2').style.opacity = '1'; }, 1500);
+                    if (!particleHeartData) {
+                        initParticleHeart();
+                    }
+                }
+            }
+            else if (phase === 'holding') {
+                drawPerson(centerX - 20, groundY, true, 'hold');
+                drawPerson(centerX + 20, groundY, false, 'hold');
+                ctx.strokeStyle = 'rgba(255, 182, 193, 0.7)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(centerX - 12, groundY + 8);
+                ctx.lineTo(centerX + 12, groundY + 8);
+                ctx.stroke();
+                drawStarPath(1);
+                drawParticleHeart(); // ✅ 使用优化版爱心
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
